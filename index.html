@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceInputNative - Connecting to Slack</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 2rem;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        .logo {
+            font-size: 2.5em;
+            margin-bottom: 1rem;
+        }
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 1rem auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">🎤</div>
+        <h1>VoiceInputNative</h1>
+        <div id="status">
+            <div class="spinner"></div>
+            <p>Connecting to Slack...</p>
+        </div>
+    </div>
+
+    <script>
+        // OAuth callback handler with security validation
+        function handleOAuthCallback() {
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get('code');
+            const state = params.get('state');
+            const error = params.get('error');
+
+            console.log('OAuth callback received:', { code: !!code, state, error });
+
+            // Handle OAuth errors
+            if (error) {
+                showError(`Authorization failed: ${error}`);
+                return;
+            }
+
+            // Validate that we have the required parameters
+            if (!code) {
+                showError('No authorization code received. Please try again.');
+                return;
+            }
+
+            // Optional: Validate state parameter for CSRF protection
+            // You can uncomment this if you want to add state validation
+            // if (state !== 'voiceinput-native-auth') {
+            //     showError('Invalid state parameter. Possible CSRF attack.');
+            //     return;
+            // }
+
+            // Success! Redirect to native app
+            try {
+                const redirectUrl = `voiceinput://auth?code=${encodeURIComponent(code)}`;
+                console.log('Redirecting to:', redirectUrl);
+                
+                // Update UI
+                document.getElementById('status').innerHTML = `
+                    <p>✅ Authorization successful!</p>
+                    <p>Launching VoiceInputNative...</p>
+                    <p><small>If the app doesn't open automatically, <a href="${redirectUrl}" style="color: white;">click here</a></small></p>
+                `;
+
+                // Attempt redirect
+                window.location.href = redirectUrl;
+
+                // Fallback: If redirect doesn't work, show manual instructions after 3 seconds
+                setTimeout(() => {
+                    document.getElementById('status').innerHTML += `
+                        <div class="error">
+                            <p><strong>App didn't open automatically?</strong></p>
+                            <p>Make sure VoiceInputNative is installed and try the link above.</p>
+                        </div>
+                    `;
+                }, 3000);
+
+            } catch (e) {
+                console.error('Redirect error:', e);
+                showError('Failed to launch VoiceInputNative. Please make sure the app is installed.');
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('status').innerHTML = `
+                <div class="error">
+                    <p><strong>❌ Error:</strong></p>
+                    <p>${message}</p>
+                    <p><a href="https://github.com/yourusername/voiceinput-native" style="color: #ff6b6b;">Return to VoiceInputNative</a></p>
+                </div>
+            `;
+        }
+
+        // Run when page loads
+        document.addEventListener('DOMContentLoaded', handleOAuthCallback);
+    </script>
+</body>
+</html>
